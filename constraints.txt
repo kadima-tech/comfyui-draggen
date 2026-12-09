@@ -2,8 +2,9 @@
 #
 # Satisfies requirements.txt. aiohttp is 3.14.5 rather than the 3.14.4
 # floor because 3.14.4 requires multidict<7 and the current multidict is 7.x.
-# certifi and charset-normalizer are the newest releases published before
-# 2026-11-25T08:48:00Z. requirements.txt keeps the older security floors.
+# certifi, charset-normalizer, and idna are the newest releases published
+# before 2026-12-02T08:59:00Z. idna 3.21 was uploaded 2026-12-04T01:41:55Z.
+# requirements.txt keeps the older security floors.
 
 requests==2.34.2
 urllib3==2.8.0
