@@ -30,8 +30,8 @@ jobs:
           python-version: "3.12"
 
       - name: Install comfy-cli
-        # comfy-cli 1.29.0 (PyPI 2026-11-24T02:38:14Z) plus its dependency set, hash-locked.
-        # Releases uploaded at or after 2026-12-09T08:52:00Z stay on the newest older release.
+        # comfy-cli 1.32.0 (PyPI 2026-12-15T04:55:38Z) plus its dependency set, hash-locked.
+        # Releases uploaded at or after 2026-12-16T08:50:00Z stay on the newest older release.
         run: python -m pip install --require-hashes -r .github/requirements/comfy-cli.txt
 
       - name: Publish custom node
