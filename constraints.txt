@@ -3,15 +3,15 @@
 # Satisfies requirements.txt. aiohttp is 3.14.5 rather than the 3.14.4
 # floor because 3.14.4 requires multidict<7 and the current multidict is 7.x.
 # certifi, charset-normalizer, and idna are the newest releases published
-# before 2026-12-09T08:52:00Z. idna 3.22 was uploaded 2026-12-10T23:00:31Z
-# and urllib3 2.8.1 was uploaded 2026-12-15T06:58:41Z. idna 3.21 requires
-# Python >=3.10; this job runs on Python 3.12.
-# requirements.txt keeps the older security floors.
+# before 2026-12-16T08:50:00Z. idna 3.22 requires Python >=3.10; this job
+# runs on Python 3.12.
+# requirements.txt keeps the older security floors, except urllib3 which
+# moves to 2.8.1 for the 2.8.1 security fixes.
 
 requests==2.34.2
-urllib3==2.8.0
+urllib3==2.8.1
 certifi==2026.11.20
-idna==3.21
+idna==3.22
 charset-normalizer==3.5.3
 Pillow==13.0.0
 aiohttp==3.14.5
@@ -20,6 +20,6 @@ aiohappyeyeballs==2.7.1
 aiosignal==1.4.0
 attrs==26.1.0
 frozenlist==1.8.0
-multidict==7.2.1
+multidict==7.3.0
 propcache==0.5.4
 typing_extensions==4.16.0
