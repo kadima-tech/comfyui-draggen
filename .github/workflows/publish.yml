@@ -27,6 +27,11 @@ jobs:
           # version bump can be compared with the version already on main.
           fetch-depth: 2
 
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
       - name: Check whether this version should be published
         id: gate
         env:
