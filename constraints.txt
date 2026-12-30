@@ -3,7 +3,7 @@
 # Satisfies requirements.txt. aiohttp is 3.14.5 rather than the 3.14.4
 # floor because 3.14.4 requires multidict<7 and the current multidict is 7.x.
 # certifi, charset-normalizer, and idna are the newest releases published
-# before 2026-12-16T08:50:00Z. idna 3.22 requires Python >=3.10; this job
+# before 2026-12-23T08:51:00Z. idna 3.22 requires Python >=3.10; this job
 # runs on Python 3.12.
 # requirements.txt keeps the older security floors, except urllib3 which
 # moves to 2.8.1 for the 2.8.1 security fixes.

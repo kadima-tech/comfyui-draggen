@@ -23,18 +23,82 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
+          # Need the previous commit so a pyproject.toml edit without a
+          # version bump can be compared with the version already on main.
+          fetch-depth: 2
 
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
+      - name: Check whether this version should be published
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+        run: |
+          python - << 'PY'
+          import json
+          import os
+          import subprocess
+          import tomllib
+          import urllib.error
+          import urllib.request
+          from pathlib import Path
+
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]
+          name = project["name"]
+          version = project["version"]
+          print(f"pyproject {name} {version}")
+
+          previous = None
+          before = os.environ.get("EVENT_BEFORE", "")
+          if os.environ.get("EVENT_NAME") == "push" and before and set(before) != {"0"}:
+              try:
+                  old = subprocess.check_output(
+                      ["git", "show", f"{before}:pyproject.toml"],
+                      text=True,
+                  )
+                  previous = tomllib.loads(old)["project"]["version"]
+              except (subprocess.CalledProcessError, KeyError, tomllib.TOMLDecodeError) as exc:
+                  print(f"could not read previous pyproject version: {exc}")
+          print(f"previous version: {previous}")
+
+          published = None
+          url = f"https://api.comfy.org/nodes/{name}/versions"
+          try:
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  payload = json.load(response)
+              published = {item.get("version") for item in payload}
+              print(f"registry versions: {sorted(v for v in published if v)}")
+          except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, TypeError) as exc:
+              print(f"registry lookup failed: {exc}")
+
+          skip = False
+          reason = ""
+          if published is not None and version in published:
+              skip = True
+              reason = f"{name} {version} is already on the registry"
+          elif published is None and previous == version:
+              # Same failure as run 51291759094: pyproject.toml changed, version did not.
+              # If the registry cannot be read, skip rather than republish 1.0.1.
+              skip = True
+              reason = f"version unchanged ({version}) and registry lookup failed"
+
+          out = os.environ["GITHUB_OUTPUT"]
+          with open(out, "a", encoding="utf-8") as fh:
+              fh.write(f"skip={'true' if skip else 'false'}\n")
+              fh.write(f"version={version}\n")
+          if skip:
+              print(f"skip publish: {reason}")
+          else:
+              print(f"publish {name} {version}")
+          PY
 
       - name: Install comfy-cli
-        # comfy-cli 1.32.0 (PyPI 2026-12-15T04:55:38Z) plus its dependency set, hash-locked.
-        # Releases uploaded at or after 2026-12-16T08:50:00Z stay on the newest older release.
+        if: steps.gate.outputs.skip != 'true'
+        # comfy-cli 1.33.0 (PyPI 2026-12-22T14:57:43Z) plus its dependency set, hash-locked.
+        # Releases uploaded at or after 2026-12-23T08:51:00Z stay on the newest older release.
         run: python -m pip install --require-hashes -r .github/requirements/comfy-cli.txt
 
       - name: Publish custom node
+        if: steps.gate.outputs.skip != 'true'
         env:
           REGISTRY_ACCESS_TOKEN: ${{ secrets.REGISTRY_ACCESS_TOKEN }}
         run: |
@@ -43,4 +107,17 @@ jobs:
             exit 1
           fi
           comfy --skip-prompt --no-enable-telemetry env
-          comfy node publish --token "${REGISTRY_ACCESS_TOKEN}"
+          set +e
+          output="$(comfy node publish --token "${REGISTRY_ACCESS_TOKEN}" 2>&1)"
+          status=$?
+          set -e
+          printf '%s\n' "${output}"
+          if [ "${status}" -ne 0 ]; then
+            case "${output}" in
+              *"The node version already exists"*)
+                echo "Registry already has this node version; nothing to publish."
+                exit 0
+                ;;
+            esac
+            exit "${status}"
+          fi
